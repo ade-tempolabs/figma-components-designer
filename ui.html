@@ -1,0 +1,1819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tempo AI</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--figma-color-bg);
+      color: var(--figma-color-text);
+    }
+    .app {
+      display: flex;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      min-width: 220px;
+      background: var(--figma-color-bg-secondary);
+      border-right: 1px solid var(--figma-color-border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      transition: width 0.2s ease, min-width 0.2s ease, padding 0.2s ease;
+    }
+    .sidebar.collapsed {
+      width: 0;
+      min-width: 0;
+      padding: 0;
+      border-right: none;
+    }
+    .sidebar.collapsed .sidebar-header,
+    .sidebar.collapsed .chat-list {
+      display: none;
+    }
+    .sidebar-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .logo {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--figma-color-text);
+    }
+    .sidebar button {
+      background: var(--figma-color-bg-tertiary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--figma-color-text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .sidebar button:hover {
+      background: var(--figma-color-bg-hover);
+    }
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    .new-chat {
+      background: var(--figma-color-bg-brand);
+      color: var(--figma-color-text-onbrand);
+      border: none;
+      font-weight: 600;
+    }
+    .new-chat:hover {
+      background: var(--figma-color-bg-brand-hover);
+    }
+    .chat-item {
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--figma-color-text-secondary);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .chat-item:hover {
+      background: var(--figma-color-bg-hover);
+      color: var(--figma-color-text);
+    }
+    .chat-item.active {
+      background: var(--figma-color-bg-selected);
+      color: var(--figma-color-text);
+    }
+
+    /* Main content */
+    .main {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--figma-color-bg);
+    }
+    .main-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--figma-color-border);
+      flex-shrink: 0;
+      background: var(--figma-color-bg);
+    }
+    .toggle-sidebar {
+      background: var(--figma-color-bg-tertiary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: var(--figma-color-text-secondary);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .toggle-sidebar:hover {
+      background: var(--figma-color-bg-hover);
+      color: var(--figma-color-text);
+    }
+    .header-title {
+      flex: 1;
+      min-width: 0;
+    }
+    .main-header h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--figma-color-text);
+    }
+    .main-header p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--figma-color-text-tertiary);
+    }
+    .main-header .btn {
+      background: var(--figma-color-bg-tertiary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: var(--figma-color-text);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+    }
+    .main-header .btn:hover {
+      background: var(--figma-color-bg-hover);
+    }
+
+    /* Chat area */
+    .chat-area {
+      flex: 1;
+      padding: 16px 12px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .bubble {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--figma-color-bg-secondary);
+      border: 1px solid var(--figma-color-border);
+      color: var(--figma-color-text);
+      font-size: 12px;
+      line-height: 1.5;
+      word-wrap: break-word;
+      max-width: 88%;
+    }
+    .bubble .md {
+      white-space: normal;
+    }
+    .bubble .md pre {
+      margin: 8px 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--figma-color-border);
+      background: var(--figma-color-bg);
+      overflow: auto;
+      max-width: 100%;
+    }
+    .bubble .md code {
+      font-family: "SF Mono", "Monaco", "Inconsolata", "Fira Mono", monospace;
+      font-size: 11px;
+    }
+    .bubble .md .md-inline-code {
+      padding: 1px 4px;
+      border-radius: 6px;
+      background: var(--figma-color-bg);
+      border: 1px solid var(--figma-color-border);
+    }
+    .bubble .md .md-h3 {
+      margin: 10px 0 6px;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--figma-color-text);
+    }
+    .bubble .md .md-list {
+      margin: 6px 0;
+      padding-left: 16px;
+    }
+    .bubble .md .md-list li {
+      margin: 2px 0;
+    }
+    .bubble.ai {
+      background: var(--figma-color-bg-secondary);
+      border-left: 3px solid var(--figma-color-border-brand);
+      align-self: flex-start;
+    }
+    .bubble.ai.thinking {
+      border-left-color: var(--figma-color-bg-warning);
+      background: var(--figma-color-bg-warning-tertiary, var(--figma-color-bg-secondary));
+    }
+    .bubble.ai.thinking .thinking-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--figma-color-text-warning, var(--figma-color-text-secondary));
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .bubble.ai.thinking .thinking-indicator::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--figma-color-bg-warning);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Clarification questions */
+    .clarification-container {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .clarification-question {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .clarification-question-text {
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--figma-color-text);
+    }
+    .clarification-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .clarification-option {
+      background: var(--figma-color-bg);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: var(--figma-color-text);
+    }
+    .clarification-option:hover {
+      background: var(--figma-color-bg-hover);
+      border-color: var(--figma-color-border-brand);
+    }
+    .clarification-option.selected {
+      background: var(--figma-color-bg-brand-tertiary);
+      border-color: var(--figma-color-border-brand);
+      color: var(--figma-color-text-brand);
+    }
+    .clarification-custom-input {
+      background: var(--figma-color-bg);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--figma-color-text);
+      width: 100%;
+      margin-top: 4px;
+    }
+    .clarification-custom-input:focus {
+      outline: none;
+      border-color: var(--figma-color-border-brand);
+    }
+    .clarification-submit {
+      background: var(--figma-color-bg-brand);
+      color: var(--figma-color-text-onbrand);
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      align-self: flex-start;
+      margin-top: 8px;
+      transition: background 0.15s ease;
+    }
+    .clarification-submit:hover {
+      background: var(--figma-color-bg-brand-hover);
+    }
+    .clarification-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Search/fetch context indicators */
+    .search-context {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--figma-color-bg);
+      border-radius: 4px;
+      font-size: 10px;
+      color: var(--figma-color-text-tertiary);
+    }
+    .search-context-label {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    /* Icon search results */
+    .icon-results-container {
+      margin-top: 12px;
+    }
+    .icon-results-header {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--figma-color-text-secondary);
+      margin-bottom: 8px;
+    }
+    .icon-results-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .icon-result-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 10px;
+      background: var(--figma-color-bg);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-width: 64px;
+    }
+    .icon-result-item:hover {
+      background: var(--figma-color-bg-hover);
+      border-color: var(--figma-color-border-brand);
+    }
+    .icon-result-item.selected {
+      background: var(--figma-color-bg-brand-tertiary);
+      border-color: var(--figma-color-border-brand);
+    }
+    .icon-result-preview {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--figma-color-text);
+    }
+    .icon-result-preview svg {
+      width: 24px;
+      height: 24px;
+    }
+    .icon-result-name {
+      font-size: 10px;
+      color: var(--figma-color-text-secondary);
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .icon-import-btn {
+      background: var(--figma-color-bg-brand);
+      color: var(--figma-color-text-onbrand);
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.15s ease;
+    }
+    .icon-import-btn:hover {
+      background: var(--figma-color-bg-brand-hover);
+    }
+    .icon-import-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .icon-library-note {
+      font-size: 10px;
+      color: var(--figma-color-text-tertiary);
+      margin-top: 8px;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: var(--figma-color-bg-brand);
+      color: var(--figma-color-text-onbrand);
+      border-color: transparent;
+    }
+    .bubble span {
+      display: block;
+      font-weight: 600;
+      color: var(--figma-color-text-secondary);
+      margin-bottom: 4px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .bubble.user span {
+      color: var(--figma-color-text-onbrand);
+      opacity: 0.8;
+    }
+
+    /* Composer */
+    .composer {
+      border-top: 1px solid var(--figma-color-border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+      background: var(--figma-color-bg);
+    }
+    .composer-card {
+      background: var(--figma-color-bg-secondary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 16px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--figma-color-border);
+      padding-top: 8px;
+    }
+    .composer-left,
+    .composer-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: var(--figma-color-bg);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+    }
+    .pill-primary {
+      background: var(--figma-color-bg-brand-tertiary);
+      border-color: var(--figma-color-border-brand);
+      color: var(--figma-color-text);
+      font-weight: 600;
+    }
+    .pill-primary select {
+      color: var(--figma-color-text);
+      font-weight: 600;
+    }
+    .pill-label {
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill select {
+      background: transparent;
+      border: none;
+      color: var(--figma-color-text);
+      font-size: 11px;
+      outline: none;
+      padding: 0 2px;
+      cursor: pointer;
+      appearance: none;
+    }
+    .icon-btn {
+      min-width: 30px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--figma-color-border);
+      background: var(--figma-color-bg);
+      color: var(--figma-color-text-secondary);
+      font-size: 10px;
+      padding: 0 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    .send-btn {
+      background: var(--figma-color-bg-brand);
+      color: var(--figma-color-text-onbrand);
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-weight: 600;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .send-btn:hover {
+      background: var(--figma-color-bg-brand-hover);
+    }
+    .send-btn:active {
+      background: var(--figma-color-bg-brand-pressed);
+    }
+    .composer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .composer-actions button {
+      background: transparent;
+      border: 1px solid var(--figma-color-border);
+      color: var(--figma-color-text-secondary);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .composer-actions button:hover {
+      background: var(--figma-color-bg-hover);
+      color: var(--figma-color-text);
+    }
+    .status {
+      font-size: 11px;
+      color: var(--figma-color-text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--figma-color-bg-success);
+      flex-shrink: 0;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* Settings overlay */
+    .settings-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--figma-color-bg-overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .settings-overlay.active {
+      display: flex;
+    }
+    .settings-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: calc(100vh - 32px);
+      background: var(--figma-color-bg);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      color: var(--figma-color-text);
+      overflow-y: auto;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    }
+    .settings-card h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--figma-color-text);
+    }
+    .settings-card > div {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .settings-card label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--figma-color-text);
+    }
+    .settings-card input[type="text"],
+    .settings-card textarea {
+      background: var(--figma-color-bg-secondary);
+      border: 1px solid var(--figma-color-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--figma-color-text);
+      font-size: 11px;
+      font-family: inherit;
+      width: 100%;
+    }
+    .settings-card input[type="text"]:focus,
+    .settings-card textarea:focus {
+      outline: none;
+      border-color: var(--figma-color-border-brand);
+    }
+    .settings-card textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .settings-actions button {
+      flex: 1;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s ease;
+    }
+    .settings-actions .primary {
+      background: var(--figma-color-bg-brand);
+      color: var(--figma-color-text-onbrand);
+    }
+    .settings-actions .primary:hover {
+      background: var(--figma-color-bg-brand-hover);
+    }
+    .settings-actions .secondary {
+      background: var(--figma-color-bg-tertiary);
+      color: var(--figma-color-text);
+      border: 1px solid var(--figma-color-border);
+    }
+    .settings-actions .secondary:hover {
+      background: var(--figma-color-bg-hover);
+    }
+    .setting-option {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--figma-color-text);
+      padding: 2px 0;
+    }
+    .setting-option input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--figma-color-bg-brand);
+      cursor: pointer;
+    }
+    .setting-option label {
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .help {
+      font-size: 10px;
+      color: var(--figma-color-text-tertiary);
+      margin-top: 2px;
+    }
+
+    /* Inline context chips in input area */
+    .input-area {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 4px;
+      min-height: 80px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .context-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--figma-color-bg-brand-tertiary);
+      border: 1px solid var(--figma-color-border-brand);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: "SF Mono", "Monaco", "Inconsolata", "Fira Mono", monospace;
+      font-size: 11px;
+      color: var(--figma-color-text);
+      flex-shrink: 0;
+      height: 22px;
+    }
+    .context-chip-icon {
+      flex-shrink: 0;
+      width: 12px;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--figma-color-text-brand);
+    }
+    .context-chip-icon svg {
+      width: 12px;
+      height: 12px;
+    }
+    .context-chip-name {
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .context-chip-remove {
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+      border: none;
+      background: transparent;
+      color: var(--figma-color-text-tertiary);
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      font-size: 12px;
+      line-height: 1;
+      margin-left: 2px;
+    }
+    .context-chip-remove:hover {
+      background: var(--figma-color-bg-hover);
+      color: var(--figma-color-text);
+    }
+    .input-area textarea {
+      flex: 1;
+      min-width: 150px;
+      background: transparent;
+      border: none;
+      color: var(--figma-color-text);
+      font-size: 12px;
+      min-height: 24px;
+      resize: none;
+      font-family: inherit;
+      outline: none;
+      padding: 2px 0;
+      line-height: 1.5;
+    }
+    .input-area textarea::placeholder {
+      color: var(--figma-color-text-tertiary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Chat list">
+      <div class="sidebar-header">
+        <div class="logo">Tempo AI</div>
+        <button id="newChat" class="new-chat" type="button">+ New chat</button>
+      </div>
+      <div id="chatList" class="chat-list" role="listbox" aria-label="Chats"></div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <button class="toggle-sidebar" id="toggleSidebar" type="button" title="Toggle sidebar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="header-title">
+          <h1>Tempo AI</h1>
+          <p>Design system assistant</p>
+        </div>
+        <button class="btn" id="toggleSettings" type="button">Settings</button>
+      </header>
+
+      <section class="chat-area">
+        <div id="chatLog" class="chat-log" role="log" aria-live="polite"></div>
+      </section>
+
+      <section class="composer" aria-label="Composer">
+        <div class="composer-card">
+          <div class="input-area" id="inputArea">
+            <div id="contextChips"></div>
+            <label for="prompt" class="sr-only">Message</label>
+            <textarea id="prompt" placeholder="Message Tempo AI..." rows="1"></textarea>
+          </div>
+          <div class="composer-footer">
+            <div class="composer-left">
+              <div class="pill pill-primary">
+                <label for="modeSelect" class="sr-only">Mode</label>
+                <select id="modeSelect">
+                  <option value="ask">Ask</option>
+                  <option value="implement">Implement</option>
+                </select>
+              </div>
+              <div class="pill">
+                <label for="contextSelect" class="sr-only">Context</label>
+                <select id="contextSelect">
+                  <option value="component">Component context</option>
+                  <option value="raw-design">Raw design context</option>
+                  <option value="token-only">Tokens only</option>
+                  <option value="spec-review">Spec review</option>
+                </select>
+              </div>
+            </div>
+            <div class="composer-right">
+              <button class="icon-btn" type="button" aria-label="Add context" title="Coming soon" disabled>@</button>
+              <button class="icon-btn" type="button" aria-label="Add reference" title="Coming soon" disabled>REF</button>
+              <button class="icon-btn" type="button" aria-label="Voice input" title="Coming soon" disabled>MIC</button>
+              <button class="send-btn" id="askAi" type="button">Send</button>
+            </div>
+          </div>
+        </div>
+        <div class="composer-actions">
+          <button id="clearChat" type="button">Clear chat</button>
+          <span id="status" class="status">Ready</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="settings-overlay" id="settingsOverlay" aria-hidden="true">
+    <div class="settings-card" role="dialog" aria-label="Settings">
+      <h2>Settings</h2>
+
+      <div>
+        <label for="endpoint">AI endpoint (Cloudflare Worker)</label>
+        <input id="endpoint" type="text" placeholder="https://tempo-ai-worker.danieladebimpe.workers.dev" />
+        <div class="help">Stored locally in your browser.</div>
+      </div>
+
+      <div>
+        <label for="tokens">globals.css token block (optional)</label>
+        <textarea id="tokens" placeholder=":root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --primary: 262 83% 58%;
+  ...
+}"></textarea>
+        <div class="help">Synced into the "Tempo Tokens" variable collection.</div>
+      </div>
+
+      <div class="setting-option">
+        <input type="checkbox" id="includeIcon" checked />
+        <label for="includeIcon">Include IconButton component set</label>
+      </div>
+      <div class="setting-option">
+        <input type="checkbox" id="generateSpecs" checked />
+        <label for="generateSpecs">Generate spec page (md size, icon=none)</label>
+      </div>
+      <div class="setting-option">
+        <input type="checkbox" id="clearPages" checked />
+        <label for="clearPages">Replace existing Tempo pages</label>
+      </div>
+
+      <div class="settings-actions">
+        <button class="primary" id="generate" type="button">Generate components</button>
+        <button class="primary" id="generateButtonV2" type="button">Generate Button V2</button>
+        <button class="secondary" id="closeSettings" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.__tempoUIInitialized) {
+      console.warn("Tempo UI already initialized.");
+    } else {
+      window.__tempoUIInitialized = true;
+    const statusEl = document.getElementById("status");
+    const tokensEl = document.getElementById("tokens");
+    const includeIconEl = document.getElementById("includeIcon");
+    const specsEl = document.getElementById("generateSpecs");
+    const clearPagesEl = document.getElementById("clearPages");
+    const endpointEl = document.getElementById("endpoint");
+    const promptEl = document.getElementById("prompt");
+    const chatLogEl = document.getElementById("chatLog");
+    const chatListEl = document.getElementById("chatList");
+    const contextSelectEl = document.getElementById("contextSelect");
+    const modeSelectEl = document.getElementById("modeSelect");
+    const settingsOverlayEl = document.getElementById("settingsOverlay");
+    const sidebarEl = document.getElementById("sidebar");
+    const toggleSidebarEl = document.getElementById("toggleSidebar");
+    const contextChipsEl = document.getElementById("contextChips");
+    const inputAreaEl = document.getElementById("inputArea");
+
+    const STORAGE_KEY = "tempo-ai-chats-v2";
+    const SIDEBAR_KEY = "tempo-ai-sidebar-collapsed";
+    const defaultEndpoint = "https://tempo-ai-worker.danieladebimpe.workers.dev";
+
+    // Track selected nodes for context
+    let selectedNodes = [];
+
+    const safeStorage = {
+      get: (key) => {
+        try {
+          return localStorage.getItem(key);
+        } catch (error) {
+          return null;
+        }
+      },
+      set: (key, value) => {
+        try {
+          localStorage.setItem(key, value);
+        } catch (error) {
+          // ignore
+        }
+      },
+    };
+
+    // Initialize sidebar state
+    const savedSidebarState = safeStorage.get(SIDEBAR_KEY);
+    if (savedSidebarState === "true" && sidebarEl) {
+      sidebarEl.classList.add("collapsed");
+    }
+
+    const setStatus = (text) => {
+      statusEl.textContent = text;
+    };
+
+    const escapeHtml = (str) => {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    };
+
+    const tryPrettyJson = (text) => {
+      if (typeof text !== "string") return null;
+      const trimmed = text.trim();
+      if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) return null;
+      try {
+        const parsed = JSON.parse(trimmed);
+        return JSON.stringify(parsed, null, 2);
+      } catch (_e) {
+        return null;
+      }
+    };
+
+    // Minimal, safe markdown renderer (supports: headings ###, bold **, inline code, lists, fenced code blocks).
+    const renderMarkdownToHtml = (raw) => {
+      const text = raw == null ? "" : String(raw);
+
+      // If it's JSON, render it as a code block.
+      const pretty = tryPrettyJson(text);
+      if (pretty) {
+        return (
+          '<div class="md">' +
+          '<pre><code>' + escapeHtml(pretty) + "</code></pre>" +
+          "</div>"
+        );
+      }
+
+      // Split by fenced code blocks.
+      const parts = text.split("```");
+      let html = '<div class="md">';
+
+      for (let i = 0; i < parts.length; i++) {
+        const chunk = parts[i];
+        const isCode = i % 2 === 1;
+
+        if (isCode) {
+          // Optional language tag on first line.
+          const lines = chunk.replace(/^\n/, "").split("\n");
+          const first = (lines[0] || "").trim();
+          const maybeLang = /^[a-zA-Z0-9_-]+$/.test(first) ? first : "";
+          const code = maybeLang ? lines.slice(1).join("\n") : lines.join("\n");
+          html += '<pre><code>' + escapeHtml(code) + "</code></pre>";
+          continue;
+        }
+
+        // Normal text chunk: escape HTML first.
+        let safe = escapeHtml(chunk);
+
+        // Headings (###)
+        safe = safe.replace(/^###\s+(.+)$/gm, '<div class="md-h3">$1</div>');
+
+        // Lists starting with "- "
+        // Convert consecutive list items into <ul>.
+        safe = safe.replace(/(?:^|\n)(-\s+.+(?:\n-\s+.+)*)/g, (match, listBlock) => {
+          const items = listBlock
+            .split("\n")
+            .map((l) => l.trim())
+            .filter((l) => l.startsWith("- "))
+            .map((l) => "<li>" + l.slice(2) + "</li>")
+            .join("");
+          return "\n<ul class=\"md-list\">" + items + "</ul>";
+        });
+
+        // Bold **text**
+        safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+        // Inline code `code`
+        safe = safe.replace(/`([^`]+)`/g, '<code class="md-inline-code">$1</code>');
+
+        // Newlines
+        safe = safe.replace(/\n/g, "<br/>");
+
+        html += safe;
+      }
+
+      html += "</div>";
+      return html;
+    };
+
+    const loadState = () => {
+      const raw = safeStorage.get(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.chats && parsed.chats.length) return parsed;
+        } catch (error) {
+          // ignore
+        }
+      }
+      return {
+        activeId: "chat-1",
+        chats: [{ id: "chat-1", title: "New chat", messages: [] }],
+      };
+    };
+
+    const state = loadState();
+
+    const saveState = () => {
+      safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+    };
+
+    const getActiveChat = () => {
+      let active = state.chats.find((chat) => chat.id === state.activeId);
+      if (!active) {
+        active = state.chats[0];
+        state.activeId = active.id;
+      }
+      return active;
+    };
+
+    const renderChatList = () => {
+      chatListEl.innerHTML = "";
+      state.chats.forEach((chat) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chat-item" + (chat.id === state.activeId ? " active" : "");
+        button.textContent = chat.title || "Untitled";
+        button.onclick = () => {
+          state.activeId = chat.id;
+          saveState();
+          renderChatList();
+          renderChatLog();
+        };
+        chatListEl.appendChild(button);
+      });
+    };
+
+    const renderChatLog = () => {
+      chatLogEl.innerHTML = "";
+      const chat = getActiveChat();
+      if (!chat.messages.length) {
+        const empty = document.createElement("div");
+        empty.className = "bubble ai";
+        empty.innerHTML = "<span>AI</span><div class=\"md\">Start a conversation to generate components.</div>";
+        chatLogEl.appendChild(empty);
+        return;
+      }
+
+      chat.messages.forEach((msg) => {
+        const bubble = document.createElement("div");
+        bubble.className = "bubble " + (msg.role === "user" ? "user" : "ai");
+        const title = document.createElement("span");
+        title.textContent = msg.role === "user" ? "You" : "AI";
+        const body = document.createElement("div");
+        body.innerHTML = renderMarkdownToHtml(msg.content);
+        bubble.appendChild(title);
+        bubble.appendChild(body);
+        chatLogEl.appendChild(bubble);
+      });
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    };
+
+    const addMessage = (role, content) => {
+      const chat = getActiveChat();
+      chat.messages.push({ role, content, time: new Date().toISOString() });
+      if (role === "user" && chat.title === "New chat") {
+        chat.title = content.slice(0, 24) + (content.length > 24 ? "..." : "");
+      }
+      saveState();
+      renderChatList();
+      renderChatLog();
+    };
+
+    // Toggle sidebar
+    if (toggleSidebarEl && sidebarEl) {
+      toggleSidebarEl.onclick = () => {
+        sidebarEl.classList.toggle("collapsed");
+        safeStorage.set(SIDEBAR_KEY, sidebarEl.classList.contains("collapsed"));
+      };
+    }
+
+    document.getElementById("newChat").onclick = () => {
+      const nextId = "chat-" + Date.now();
+      state.chats.push({ id: nextId, title: "New chat", messages: [] });
+      state.activeId = nextId;
+      saveState();
+      renderChatList();
+      renderChatLog();
+    };
+
+    document.getElementById("clearChat").onclick = () => {
+      const chat = getActiveChat();
+      chat.messages = [];
+      saveState();
+      renderChatLog();
+    };
+
+    document.getElementById("toggleSettings").onclick = () => {
+      settingsOverlayEl.classList.add("active");
+      settingsOverlayEl.setAttribute("aria-hidden", "false");
+    };
+
+    document.getElementById("closeSettings").onclick = () => {
+      settingsOverlayEl.classList.remove("active");
+      settingsOverlayEl.setAttribute("aria-hidden", "true");
+    };
+
+    settingsOverlayEl.addEventListener("click", (event) => {
+      if (event.target === settingsOverlayEl) {
+        settingsOverlayEl.classList.remove("active");
+        settingsOverlayEl.setAttribute("aria-hidden", "true");
+      }
+    });
+
+    const savedEndpoint = safeStorage.get("tempo-ai-endpoint");
+    endpointEl.value = savedEndpoint || defaultEndpoint;
+    endpointEl.addEventListener("change", () => {
+      safeStorage.set("tempo-ai-endpoint", endpointEl.value.trim());
+    });
+
+    document.getElementById("askAi").onclick = () => {
+      const endpoint = endpointEl.value.trim();
+      const promptText = promptEl.value.trim();
+      if (!endpoint) {
+        setStatus("Add your AI endpoint in Settings.");
+        return;
+      }
+      if (!promptText) {
+        setStatus("Write a message for the AI.");
+        return;
+      }
+
+      // Build conversation history from current chat (so the AI retains context)
+      const conversationHistory = (() => {
+        const chat = getActiveChat();
+        return (chat.messages || []).map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        }));
+      })();
+
+      const contextLabel = contextSelectEl.options[contextSelectEl.selectedIndex].textContent;
+      const componentContext = buildContextString();
+      const finalPrompt = "[Context: " + contextLabel + "]\n" + promptText + componentContext;
+
+      // Show user message with component context if present
+      const displayMessage = selectedNodes.length > 0
+        ? promptText + "\n\n" + selectedNodes.map(n => "`" + (n.componentSetName || n.name) + "`").join(" ")
+        : promptText;
+
+      addMessage("user", displayMessage);
+
+      // Implement mode shortcut: create `default-button` without relying on the AI.
+      const wantsDefaultButton =
+        modeSelectEl.value === "implement" &&
+        /(^|\s|[`'"])(default-button|default button)(\s|$|[`'"])/i.test(promptText);
+      if (wantsDefaultButton) {
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: "generate-default-button",
+              tokensText: tokensEl.value,
+              options: {
+                clearPages: clearPagesEl.checked,
+              },
+            },
+          },
+          "*"
+        );
+        setStatus("Generating default-button...");
+        promptEl.value = "";
+        return;
+      }
+
+      // Implement mode shortcut: validate currently selected component set formatting.
+      const wantsFormatReview =
+        modeSelectEl.value === "implement" &&
+        /(review|audit|format|validate|check)/i.test(promptText) &&
+        (selectedNodes.length > 0 || /(default-button|default button)/i.test(promptText));
+      if (wantsFormatReview) {
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: "validate-selection",
+            },
+          },
+          "*"
+        );
+        setStatus("Reviewing selection...");
+        promptEl.value = "";
+        return;
+      }
+
+      parent.postMessage(
+        {
+          pluginMessage: {
+            type: "ai-request",
+            endpoint,
+            prompt: finalPrompt,
+            conversationHistory,
+            tokensText: tokensEl.value,
+            selectedNodes: selectedNodes,
+            options: {
+              includeIconButton: includeIconEl.checked,
+              generateSpecs: specsEl.checked,
+              clearPages: clearPagesEl.checked,
+            },
+          },
+        },
+        "*"
+      );
+      setStatus("Waiting for AI...");
+      promptEl.value = "";
+    };
+
+    // Handle Enter key in textarea
+    promptEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        document.getElementById("askAi").click();
+      }
+    });
+
+    document.getElementById("generate").onclick = () => {
+      parent.postMessage(
+        {
+          pluginMessage: {
+            type: "generate-components",
+            tokensText: tokensEl.value,
+            options: {
+              includeIconButton: includeIconEl.checked,
+              generateSpecs: specsEl.checked,
+              clearPages: clearPagesEl.checked,
+            },
+          },
+        },
+        "*"
+      );
+      setStatus("Generating components...");
+    };
+
+    document.getElementById("generateButtonV2").onclick = () => {
+      parent.postMessage(
+        {
+          pluginMessage: {
+            type: "generate-button-v2",
+          },
+        },
+        "*"
+      );
+      setStatus("Generating Button V2 components...");
+    };
+
+    // Get icon SVG based on node type
+    const getNodeIcon = (type) => {
+      if (type === "COMPONENT_SET" || type === "COMPONENT") {
+        return '<svg viewBox="0 0 12 12" fill="none"><path d="M6 1L11 3.5V8.5L6 11L1 8.5V3.5L6 1Z" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M6 5.5V11M1 3.5L6 6L11 3.5" stroke="currentColor" stroke-width="1.2"/></svg>';
+      }
+      if (type === "INSTANCE") {
+        return '<svg viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="1" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M4 6H8M6 4V8" stroke="currentColor" stroke-width="1.2"/></svg>';
+      }
+      if (type === "FRAME" || type === "GROUP") {
+        return '<svg viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>';
+      }
+      return '<svg viewBox="0 0 12 12" fill="none"><rect x="2" y="2" width="8" height="8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>';
+    };
+
+    // Render context chips inline with textarea
+    const renderContextChips = () => {
+      contextChipsEl.innerHTML = "";
+
+      selectedNodes.forEach((node, index) => {
+        const chip = document.createElement("span");
+        chip.className = "context-chip";
+
+        const icon = document.createElement("span");
+        icon.className = "context-chip-icon";
+        icon.innerHTML = getNodeIcon(node.type);
+
+        const name = document.createElement("span");
+        name.className = "context-chip-name";
+        name.textContent = node.componentSetName || node.name;
+        name.title = node.name + (node.componentSetName ? " (" + node.componentSetName + ")" : "");
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "context-chip-remove";
+        removeBtn.innerHTML = "&times;";
+        removeBtn.title = "Remove from context";
+        removeBtn.onclick = (e) => {
+          e.stopPropagation();
+          selectedNodes.splice(index, 1);
+          renderContextChips();
+          promptEl.focus();
+        };
+
+        chip.appendChild(icon);
+        chip.appendChild(name);
+        chip.appendChild(removeBtn);
+        contextChipsEl.appendChild(chip);
+      });
+    };
+
+    // Focus textarea when clicking input area
+    inputAreaEl.addEventListener("click", (e) => {
+      if (e.target === inputAreaEl) {
+        promptEl.focus();
+      }
+    });
+
+    // Build context string from selected nodes
+    const buildContextString = () => {
+      if (selectedNodes.length === 0) return "";
+
+      const contextParts = selectedNodes.map((node) => {
+        const parts = [];
+
+        // Basic info
+        parts.push("Name: " + node.name);
+        parts.push("Type: " + node.type);
+
+        if (node.componentSetName) {
+          parts.push("Component Set: " + node.componentSetName);
+        }
+
+        // Variant count for component sets
+        if (node.childrenCount) {
+          parts.push("Total Variants: " + node.childrenCount);
+        }
+
+        // Component property definitions (variant options)
+        if (node.componentPropertyDefinitions) {
+          const props = Object.entries(node.componentPropertyDefinitions).map(function([key, def]) {
+            if (def.type === "VARIANT") {
+              return key + ": [" + def.variantOptions.join(", ") + "]";
+            }
+            if (def.type === "BOOLEAN") {
+              return key + ": boolean (default: " + def.defaultValue + ")";
+            }
+            if (def.type === "TEXT") {
+              return key + ": text (default: \"" + def.defaultValue + "\")";
+            }
+            if (def.type === "INSTANCE_SWAP") {
+              return key + ": instance-swap";
+            }
+            return key + ": " + def.type;
+          });
+          if (props.length > 0) {
+            parts.push("Properties: {" + props.join("; ") + "}");
+          }
+        }
+
+        // Current variant values
+        if (node.variantProperties && Object.keys(node.variantProperties).length > 0) {
+          const variantStr = Object.entries(node.variantProperties)
+            .map(function([k, v]) { return k + "=" + v; })
+            .join(", ");
+          parts.push("Current Variant: {" + variantStr + "}");
+        }
+
+        // Sizing
+        if (node.width && node.height) {
+          parts.push("Size: " + node.width + "x" + node.height + "px");
+        }
+
+        // Layout
+        if (node.layoutMode) {
+          parts.push("Layout: " + node.layoutMode);
+          const padding = [node.paddingTop, node.paddingRight, node.paddingBottom, node.paddingLeft];
+          if (padding.some(function(p) { return p > 0; })) {
+            parts.push("Padding: " + padding.join("px ") + "px");
+          }
+          if (node.itemSpacing) {
+            parts.push("Gap: " + node.itemSpacing + "px");
+          }
+          parts.push("Align: " + node.primaryAxisAlignItems + "/" + node.counterAxisAlignItems);
+        }
+
+        // Styling
+        if (node.fills && node.fills !== "none") {
+          parts.push("Fill: " + node.fills);
+        }
+        if (node.strokes && node.strokes !== "none") {
+          parts.push("Stroke: " + node.strokes);
+        }
+        if (node.effects && node.effects !== "none") {
+          parts.push("Effects: " + node.effects);
+        }
+        if (node.opacity !== undefined && node.opacity !== 1) {
+          parts.push("Opacity: " + Math.round(node.opacity * 100) + "%");
+        }
+
+        // Hierarchy
+        if (node.childrenNames && node.childrenNames.length > 0) {
+          parts.push("Children: [" + node.childrenNames.join(", ") + "]");
+        }
+        if (node.parentName) {
+          parts.push("Parent: " + node.parentName);
+        }
+
+        // Description
+        if (node.description) {
+          parts.push("Description: " + node.description);
+        }
+
+        return parts.join(" | ");
+      });
+
+      return "\n\nSelected components:\n" + contextParts.map(function(p) { return "- " + p; }).join("\n");
+    };
+
+    // Track pending clarification questions
+    let pendingClarification = null;
+
+    // Build conversation history from current chat
+    const buildConversationHistory = () => {
+      const chat = getActiveChat();
+      return chat.messages.map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      }));
+    };
+
+    // Render clarification questions UI
+    const renderClarificationQuestions = (questions, bubbleElement) => {
+      if (!questions || !Array.isArray(questions) || questions.length === 0) return;
+
+      const container = document.createElement("div");
+      container.className = "clarification-container";
+
+      const answers = {};
+
+      questions.forEach((q, index) => {
+        const questionDiv = document.createElement("div");
+        questionDiv.className = "clarification-question";
+        questionDiv.dataset.questionId = q.id || `q${index}`;
+
+        const questionText = document.createElement("div");
+        questionText.className = "clarification-question-text";
+        questionText.textContent = q.question;
+        questionDiv.appendChild(questionText);
+
+        if (q.options && Array.isArray(q.options)) {
+          const optionsDiv = document.createElement("div");
+          optionsDiv.className = "clarification-options";
+
+          q.options.forEach((option) => {
+            const optionBtn = document.createElement("button");
+            optionBtn.type = "button";
+            optionBtn.className = "clarification-option";
+            optionBtn.textContent = option;
+            optionBtn.onclick = () => {
+              // Deselect other options in this question
+              optionsDiv.querySelectorAll(".clarification-option").forEach((btn) => {
+                btn.classList.remove("selected");
+              });
+              optionBtn.classList.add("selected");
+              answers[q.id || `q${index}`] = { question: q.question, answer: option };
+              // Clear custom input if exists
+              const customInput = questionDiv.querySelector(".clarification-custom-input");
+              if (customInput) customInput.value = "";
+            };
+            optionsDiv.appendChild(optionBtn);
+          });
+
+          questionDiv.appendChild(optionsDiv);
+        }
+
+        // Add custom input if allowed
+        if (q.allowCustom !== false) {
+          const customInput = document.createElement("input");
+          customInput.type = "text";
+          customInput.className = "clarification-custom-input";
+          customInput.placeholder = "Or type your own answer...";
+          customInput.oninput = () => {
+            if (customInput.value.trim()) {
+              // Deselect options
+              questionDiv.querySelectorAll(".clarification-option").forEach((btn) => {
+                btn.classList.remove("selected");
+              });
+              answers[q.id || `q${index}`] = { question: q.question, answer: customInput.value.trim() };
+            }
+          };
+          questionDiv.appendChild(customInput);
+        }
+
+        container.appendChild(questionDiv);
+      });
+
+      // Submit button
+      const submitBtn = document.createElement("button");
+      submitBtn.type = "button";
+      submitBtn.className = "clarification-submit";
+      submitBtn.textContent = "Submit Answers";
+      submitBtn.onclick = () => {
+        const answersArray = Object.values(answers);
+        if (answersArray.length === 0) {
+          setStatus("Please answer at least one question.");
+          return;
+        }
+
+        // Disable the button and options
+        submitBtn.disabled = true;
+        container.querySelectorAll(".clarification-option, .clarification-custom-input").forEach((el) => {
+          el.disabled = true;
+        });
+
+        // Show user's answers in chat
+        const answerText = answersArray.map((a) => `${a.question}: ${a.answer}`).join("\n");
+        addMessage("user", answerText);
+
+        // Send clarification response to plugin
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: "clarification-response",
+              endpoint: endpointEl.value.trim(),
+              answers: answersArray,
+              conversationHistory: buildConversationHistory(),
+              tokensText: tokensEl.value,
+              options: {
+                includeIconButton: includeIconEl.checked,
+                generateSpecs: specsEl.checked,
+                clearPages: clearPagesEl.checked,
+              },
+            },
+          },
+          "*"
+        );
+        setStatus("Processing your answers...");
+        pendingClarification = null;
+      };
+      container.appendChild(submitBtn);
+
+      bubbleElement.appendChild(container);
+      pendingClarification = { questions, answers };
+    };
+
+    // Render Google Search sources
+    const renderSources = (sources, bubbleElement) => {
+      if (!sources || !Array.isArray(sources) || sources.length === 0) return;
+
+      const contextDiv = document.createElement("div");
+      contextDiv.className = "search-context";
+
+      const label = document.createElement("div");
+      label.className = "search-context-label";
+      label.textContent = "Sources:";
+      contextDiv.appendChild(label);
+
+      sources.slice(0, 3).forEach((source) => {
+        const sourceLink = document.createElement("a");
+        sourceLink.href = source.url;
+        sourceLink.target = "_blank";
+        sourceLink.rel = "noopener noreferrer";
+        sourceLink.textContent = source.title || source.url;
+        sourceLink.style.cssText = "display: block; color: var(--figma-color-text-brand); text-decoration: none; font-size: 10px; margin-top: 2px;";
+        contextDiv.appendChild(sourceLink);
+      });
+
+      bubbleElement.appendChild(contextDiv);
+    };
+
+    // Render icon search results
+    const renderIconSearchResults = (results, searchParams, bubbleElement) => {
+      if (!results || !Array.isArray(results) || results.length === 0) {
+        const noResults = document.createElement("div");
+        noResults.className = "icon-library-note";
+        noResults.textContent = "No icons found matching your search.";
+        bubbleElement.appendChild(noResults);
+        return;
+      }
+
+      const resolvedLibrary = (searchParams && searchParams.library) ? searchParams.library : "lucide";
+
+      const container = document.createElement("div");
+      container.className = "icon-results-container";
+
+      const header = document.createElement("div");
+      header.className = "icon-results-header";
+      header.textContent = `Found ${results.length} icons in ${resolvedLibrary}:`;
+      container.appendChild(header);
+
+      const grid = document.createElement("div");
+      grid.className = "icon-results-grid";
+
+      let selectedIcon = null;
+
+      results.forEach((icon) => {
+        const item = document.createElement("div");
+        item.className = "icon-result-item";
+        item.dataset.iconName = icon.name;
+        item.dataset.iconLibrary = icon.prefix || resolvedLibrary;
+
+        // Preview placeholder (will show a simple box, real icon loads on import)
+        const preview = document.createElement("div");
+        preview.className = "icon-result-preview";
+        preview.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>';
+        item.appendChild(preview);
+
+        const name = document.createElement("div");
+        name.className = "icon-result-name";
+        name.textContent = icon.name;
+        name.title = icon.name;
+        item.appendChild(name);
+
+        item.onclick = () => {
+          // Deselect others
+          grid.querySelectorAll(".icon-result-item").forEach((el) => {
+            el.classList.remove("selected");
+          });
+          item.classList.add("selected");
+          selectedIcon = icon;
+          importBtn.disabled = false;
+        };
+
+        grid.appendChild(item);
+      });
+
+      container.appendChild(grid);
+
+      // Import button
+      const importBtn = document.createElement("button");
+      importBtn.type = "button";
+      importBtn.className = "icon-import-btn";
+      importBtn.textContent = "Import Selected Icon";
+      importBtn.disabled = true;
+      importBtn.onclick = () => {
+        if (!selectedIcon) return;
+
+        importBtn.disabled = true;
+        importBtn.textContent = "Importing...";
+
+        // Send request to import the icon
+        const iconName = selectedIcon.name;
+        const iconLibrary = selectedIcon.prefix || resolvedLibrary;
+
+        addMessage("user", `Import "${iconName}" from ${iconLibrary}`);
+
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: "ai-request",
+              endpoint: endpointEl.value.trim(),
+              prompt: `Import the "${iconName}" icon from ${iconLibrary} library.`,
+              conversationHistory: buildConversationHistory(),
+              tokensText: tokensEl.value,
+              options: {
+                includeIconButton: includeIconEl.checked,
+                generateSpecs: specsEl.checked,
+                clearPages: clearPagesEl.checked,
+              },
+            },
+          },
+          "*"
+        );
+        setStatus("Importing icon...");
+      };
+      container.appendChild(importBtn);
+
+      // Library note
+      const note = document.createElement("div");
+      note.className = "icon-library-note";
+      note.textContent = `Click an icon to select it, then click "Import Selected Icon" to add it to your Figma file.`;
+      container.appendChild(note);
+
+      bubbleElement.appendChild(container);
+    };
+
+    window.onmessage = (event) => {
+      const message = event.data.pluginMessage;
+      if (!message) return;
+
+      if (message.type === "selection-change") {
+        selectedNodes = message.nodes || [];
+        renderContextChips();
+        return;
+      }
+
+      if (message.type === "status" || message.type === "done") {
+        setStatus(message.message);
+      }
+
+      if (message.type === "ai-response") {
+        const chat = getActiveChat();
+        const bubble = document.createElement("div");
+        bubble.className = "bubble ai";
+
+        const title = document.createElement("span");
+        title.textContent = "AI";
+        bubble.appendChild(title);
+
+        const body = document.createElement("div");
+        body.innerHTML = renderMarkdownToHtml(message.reply || "No response.");
+        bubble.appendChild(body);
+
+        // Add Google Search sources if present (from grounding)
+        if (message.sources) {
+          renderSources(message.sources, bubble);
+        }
+
+        chatLogEl.appendChild(bubble);
+
+        // Save to chat history
+        chat.messages.push({ role: "ai", content: message.reply || "No response.", time: new Date().toISOString() });
+        saveState();
+        renderChatList();
+
+        // Handle clarification questions
+        if (message.intent === "ask_clarification" && message.questions) {
+          renderClarificationQuestions(message.questions, bubble);
+          setStatus("Please answer the questions above.");
+        } else if (message.intent === "search_icons" && message.iconSearchResults) {
+          renderIconSearchResults(message.iconSearchResults, message.searchParams || {}, bubble);
+          setStatus("Select an icon to import.");
+        } else if (message.intent === "import_icon") {
+          setStatus("Icon imported successfully!");
+        } else if (message.intent === "generate_components") {
+          setStatus("AI approved generation. Building components...");
+        } else if (message.intent === "create_component") {
+          setStatus("Creating component...");
+        } else {
+          setStatus("Ready");
+        }
+
+        chatLogEl.scrollTop = chatLogEl.scrollHeight;
+      }
+    };
+
+    // Initialize context chips (will be empty until selection)
+    renderContextChips();
+
+    renderChatList();
+    renderChatLog();
+    }
+  </script>
+</body>
+</html>

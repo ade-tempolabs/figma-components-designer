@@ -1,0 +1,31 @@
+# Node
+*.log
+*.log.*
+node_modules/
+
+out/
+dist/
+code.js
+
+# Wrangler
+.wrangler/
+worker/.wrangler/
+
+# Environment variables
+.env
+
+# Documentation
+docs/
+docs/*.md
+
+# Debug files
+issues-from-console.md
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db

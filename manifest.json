@@ -1,0 +1,25 @@
+{
+  "name": "components-designer",
+  "id": "1592621308818727488",
+  "api": "1.0.0",
+  "main": "code.js",
+  "capabilities": [],
+  "enableProposedApi": false,
+  "documentAccess": "dynamic-page",
+  "editorType": [
+    "figma"
+  ],
+  "ui": "ui.html",
+  "networkAccess": {
+    "allowedDomains": [
+      "https://tempo-ai-worker.danieladebimpe.workers.dev",
+      "https://*.workers.dev",
+      "https://*.cloudflareworkers.com"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:8787",
+      "http://127.0.0.1:8787"
+    ],
+    "reasoning": "Connect to the Tempo AI proxy endpoint and user-configured Cloudflare Worker endpoints."
+  }
+}
